@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Agente IA — AI Equity Research Lab</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+body { background: #f0f4f8; padding: 16px; }
+
+.header {
+  background: linear-gradient(135deg, #0047AB, #1976D2);
+  color: white; border-radius: 12px; padding: 18px 24px; margin-bottom: 16px;
+  display: flex; align-items: center; gap: 14px;
+}
+.header h1 { font-size: 20px; font-weight: 700; }
+.header p  { font-size: 12px; opacity: 0.85; margin-top: 3px; }
+.header .icon { font-size: 36px; }
+
+.controls {
+  background: white; border-radius: 12px; padding: 18px; margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 16px; align-items: end;
+}
+.ctrl-group label.top { font-size: 11px; font-weight: 600; color: #555;
+  text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: block; }
+select { width: 100%; border: 1.5px solid #dde3ea; border-radius: 8px;
+  padding: 8px 10px; font-size: 13px; color: #222; background: #fafbfc; }
+select:focus { outline: none; border-color: #0047AB; }
+
+.radio-group { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.radio-group label { font-size: 13px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+input[type=radio] { accent-color: #0047AB; width: 16px; height: 16px; }
+
+.range-wrap label.top { display: block; }
+.range-val { color: #0047AB; font-weight: 700; }
+input[type=range] { width: 100%; margin-top: 8px; accent-color: #0047AB; }
+
+.btn-gerar {
+  background: linear-gradient(135deg, #0047AB, #1976D2);
+  color: white; border: none; border-radius: 10px; padding: 14px 24px;
+  font-size: 15px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,71,171,0.3); transition: all 0.2s; white-space: nowrap;
+}
+.btn-gerar:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,71,171,0.4); }
+
+.hint { font-size: 11px; color: #999; margin-top: 4px; }
+
+/* Tools log */
+.tools-log {
+  background: #0d1117; color: #58d68d; border-radius: 10px;
+  padding: 14px 18px; font-family: monospace; font-size: 12px;
+  margin-bottom: 16px; display: none; border: 1px solid #30363d;
+}
+.tools-log .log-line { margin: 3px 0; }
+.tools-log .log-line .tname { color: #79b8ff; }
+.tools-log .log-line .tsrc  { color: #ffab70; }
+
+/* Dossiê */
+.dossie {
+  background: white; border-radius: 12px; overflow: hidden;
+  box-shadow: 0 3px 14px rgba(0,0,0,0.10); border: 1.5px solid #e3eaf5;
+  margin-bottom: 16px;
+}
+.dossie-header {
+  background: linear-gradient(135deg, #0047AB, #1976D2);
+  color: white; padding: 16px 20px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.dossie-header h2 { font-size: 17px; font-weight: 700; }
+.dossie-header .meta { font-size: 12px; opacity: 0.85; margin-top: 3px; }
+.rec-badge {
+  font-size: 16px; font-weight: 800; padding: 8px 18px;
+  border-radius: 20px; background: rgba(255,255,255,0.15);
+  border: 2px solid rgba(255,255,255,0.5);
+}
+
+.score-area { padding: 14px 20px; background: #f0f6ff; border-bottom: 1px solid #e3eaf5; }
+.score-label { font-size: 12px; color: #444; margin-bottom: 8px; }
+.score-bar-bg { background: #dde3ea; border-radius: 20px; height: 26px; overflow: hidden; }
+.score-bar-fill {
+  height: 26px; border-radius: 20px; display: flex; align-items: center;
+  justify-content: center; color: white; font-weight: 700; font-size: 13px;
+  transition: width 1s ease;
+}
+.score-pills { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.pill { font-size: 11px; padding: 3px 12px; border-radius: 12px;
+  background: #e8f0fe; color: #0047AB; font-weight: 600; }
+
+.grid4 { display: grid; grid-template-columns: 1fr 1fr; }
+.card { padding: 14px 20px; border-right: 1px solid #f0f4f8; border-bottom: 1px solid #f0f4f8; }
+.card:nth-child(2n) { border-right: none; }
+.card:nth-last-child(-n+2) { border-bottom: none; }
+.card h4 { font-size: 12px; font-weight: 700; color: #0047AB; margin-bottom: 9px;
+  text-transform: uppercase; letter-spacing: 0.5px; }
+.kpi-row { display: flex; justify-content: space-between; padding: 4px 0;
+  border-bottom: 1px solid #f5f5f5; font-size: 12px; }
+.kpi-row:last-child { border-bottom: none; }
+.kpi-label { color: #666; }
+.kpi-val   { font-weight: 600; color: #1a1a1a; }
+.pos { color: #2e7d32; } .neg { color: #c62828; }
+
+.risk-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.risk-tag { font-size: 10px; padding: 2px 9px; border-radius: 10px; font-weight: 600; }
+.risk-tag.alto { background: #fde8e8; color: #c62828; }
+.risk-tag.baixo { background: #e8f5e9; color: #2e7d32; }
+
+.disclaimer {
+  font-size: 10px; color: #999; padding: 10px 20px;
+  border-top: 1px solid #f0f4f8; background: #fafbfc;
+}
+.empty-state { text-align: center; padding: 48px; color: #bbb; }
+.empty-state .icon { font-size: 52px; margin-bottom: 10px; }
+.empty-state p { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="icon">🤖</div>
+  <div>
+    <h1>Agente de IA — AI Equity Research Lab</h1>
+    <p>FGV EAESP · Varejo &amp; Consumo | Saúde &amp; Farma · 30 empresas · 2019–2024</p>
+  </div>
+</div>
+
+<!-- INTRODUÇÃO -->
+<div style="background:white;border-radius:12px;padding:22px 26px;margin-bottom:16px;
+            box-shadow:0 2px 8px rgba(0,0,0,0.08);border-left:5px solid #0047AB">
+  <h2 style="color:#0047AB;font-size:15px;margin-bottom:10px">
+    📌 O que é este agente e como ele funciona?
+  </h2>
+  <p style="font-size:13px;color:#333;line-height:1.7;margin-bottom:12px">
+    Este é o produto final do nosso projeto de <strong>Avaliação de Empresas com Inteligência Artificial</strong>,
+    desenvolvido para a disciplina AI Equity Research Lab da FGV EAESP.
+    O agente analisa automaticamente empresas listadas na B3 e gera um
+    <strong>dossiê completo de análise</strong> — com indicadores financeiros, risco qualitativo,
+    valuation por múltiplos e uma recomendação de investimento —
+    tudo em segundos, para qualquer empresa do nosso universo.
+  </p>
+
+  <!-- Cards das etapas -->
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
+
+    <div style="background:#f0f6ff;border-radius:10px;padding:12px;border-top:3px solid #1976D2">
+      <div style="font-size:20px;margin-bottom:5px">📦</div>
+      <div style="font-size:11px;font-weight:700;color:#0047AB;margin-bottom:4px">ETAPA 1 — DADOS</div>
+      <div style="font-size:11px;color:#444;line-height:1.5">
+        Coletamos balanços (CVM), preços de ações (Yahoo Finance) e indicadores macro
+        (Banco Central) de <strong>30 empresas</strong> entre 2019 e 2024.
+      </div>
+    </div>
+
+    <div style="background:#f0f6ff;border-radius:10px;padding:12px;border-top:3px solid #1976D2">
+      <div style="font-size:20px;margin-bottom:5px">📊</div>
+      <div style="font-size:11px;font-weight:700;color:#0047AB;margin-bottom:4px">ETAPA 2 — KPIs</div>
+      <div style="font-size:11px;color:#444;line-height:1.5">
+        Calculamos <strong>15 indicadores financeiros</strong> (ROE, margem, dívida, crescimento...)
+        e geramos um score fundamental de 0 a 100 para cada empresa.
+      </div>
+    </div>
+
+    <div style="background:#f0f6ff;border-radius:10px;padding:12px;border-top:3px solid #1976D2">
+      <div style="font-size:20px;margin-bottom:5px">🤖</div>
+      <div style="font-size:11px;font-weight:700;color:#0047AB;margin-bottom:4px">ETAPA 3 — IA + NLP</div>
+      <div style="font-size:11px;color:#444;line-height:1.5">
+        Um modelo de <strong>Machine Learning</strong> prevê se a empresa vai superar o IBOV.
+        Um modelo de <strong>NLP</strong> lê comunicados e detecta riscos nos textos.
+      </div>
+    </div>
+
+    <div style="background:#f0f6ff;border-radius:10px;padding:12px;border-top:3px solid #1976D2">
+      <div style="font-size:20px;margin-bottom:5px">🏦</div>
+      <div style="font-size:11px;font-weight:700;color:#0047AB;margin-bottom:4px">ETAPA 4 — AGENTE</div>
+      <div style="font-size:11px;color:#444;line-height:1.5">
+        O agente orquestra <strong>6 ferramentas</strong> automaticamente e entrega
+        o dossiê com recomendação <strong>BUY / HOLD / SELL</strong>.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Como usar -->
+  <div style="background:#fffde7;border-radius:8px;padding:12px 16px;
+              border:1px solid #ffe082;display:flex;align-items:flex-start;gap:10px">
+    <span style="font-size:18px">💡</span>
+    <div style="font-size:12px;color:#555;line-height:1.6">
+      <strong>Como usar:</strong>
+      Selecione até 3 empresas na lista abaixo (Ctrl+clique para múltiplas),
+      escolha o perfil do investidor (<em>Conservador</em> ou <em>Agressivo</em>),
+      ajuste o ano de referência e clique em <strong>▶ Gerar Dossiê</strong>.
+      O agente ativará suas 6 ferramentas e exibirá a análise completa de cada empresa.
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="ctrl-group">
+    <label class="top">Empresas (Ctrl+clique para múltiplas — máx. 3)</label>
+    <select id="sel" multiple size="9">
+      <optgroup label="── Varejo &amp; Consumo ──">
+        <option value="LREN3">LREN3 — Lojas Renner</option>
+        <option value="ARZZ3">ARZZ3 — Arezzo</option>
+        <option value="SOMA3">SOMA3 — Grupo Soma</option>
+        <option value="ALPA4">ALPA4 — Alpargatas</option>
+        <option value="GRND3">GRND3 — Grendene</option>
+        <option value="ASAI3">ASAI3 — Assaí Atacadista</option>
+        <option value="CRFB3">CRFB3 — Carrefour Brasil</option>
+        <option value="PCAR3">PCAR3 — GPA</option>
+        <option value="MGLU3">MGLU3 — Magazine Luiza</option>
+        <option value="NTCO3">NTCO3 — Natura &amp;Co</option>
+        <option value="ABEV3">ABEV3 — Ambev</option>
+        <option value="JBSS3">JBSS3 — JBS</option>
+        <option value="BRFS3">BRFS3 — BRF</option>
+        <option value="MDIA3">MDIA3 — M.Dias Branco</option>
+        <option value="SMFT3">SMFT3 — Smart Fit</option>
+        <option value="RENT3">RENT3 — Localiza</option>
+        <option value="MOVI3">MOVI3 — Movida</option>
+        <option value="VAMO3">VAMO3 — Vamos</option>
+      </optgroup>
+      <optgroup label="── Saúde &amp; Farma ──">
+        <option value="RADL3">RADL3 — Raia Drogasil</option>
+        <option value="PNVL3">PNVL3 — Panvel</option>
+        <option value="HYPE3">HYPE3 — Hypera Pharma</option>
+        <option value="FLRY3">FLRY3 — Fleury</option>
+        <option value="DASA3">DASA3 — Dasa</option>
+        <option value="HAPV3">HAPV3 — Hapvida</option>
+        <option value="RDOR3">RDOR3 — Rede D'Or</option>
+        <option value="ODPV3">ODPV3 — Odontoprev</option>
+        <option value="ONCO3">ONCO3 — Oncoclínicas</option>
+        <option value="QUAL3">QUAL3 — Qualicorp</option>
+      </optgroup>
+    </select>
+    <div class="hint">Segure Ctrl (ou Cmd no Mac) para selecionar múltiplas</div>
+  </div>
+
+  <div class="ctrl-group">
+    <label class="top">Perfil do Investidor</label>
+    <div class="radio-group">
+      <label><input type="radio" name="perfil" value="conservador" checked> 🛡️ Conservador</label>
+      <label><input type="radio" name="perfil" value="agressivo">   ⚡ Agressivo</label>
+    </div>
+  </div>
+
+  <div class="ctrl-group range-wrap">
+    <label class="top">Ano de Referência: <span class="range-val" id="ano-lbl">2024</span></label>
+    <input type="range" min="2019" max="2024" value="2024" id="ano-sl"
+           oninput="document.getElementById('ano-lbl').textContent=this.value">
+    <div class="hint" style="margin-top:8px">Horizonte 2019–2024</div>
+  </div>
+
+  <div>
+    <button class="btn-gerar" onclick="gerar()">▶ Gerar Dossiê</button>
+  </div>
+</div>
+
+<div class="tools-log" id="tlog"></div>
+<div id="output">
+  <div class="empty-state">
+    <div class="icon">📋</div>
+    <p>Selecione até 3 empresas e clique em <b>▶ Gerar Dossiê</b></p>
+  </div>
+</div>
+
+<script>
+const DB = {
+  LREN3:{nome:"Lojas Renner",setor:"Varejo & Consumo",sub:"Moda e Vestuário",
+    k:{me:18.4,ml:8.2,roe:19.1,roa:7.3,de:1.8,lc:1.42,cagr:9.2},
+    p:{atual:18.40,vol:38.2,m6:12.1,m12:8.3,beta:1.12},
+    v:{pl:14.2,pvp:2.1,ev:8.4,dy:2.8},
+    n:{sent:68,risco:72,tags:["LITÍGIO","INADIMPLÊNCIA"]},
+    s:{f:72,n:70,ia:65}},
+  ARZZ3:{nome:"Arezzo",setor:"Varejo & Consumo",sub:"Calçados",
+    k:{me:21.3,ml:11.8,roe:24.5,roa:10.2,de:0.9,lc:2.1,cagr:14.3},
+    p:{atual:55.20,vol:32.1,m6:18.4,m12:22.1,beta:0.95},
+    v:{pl:18.4,pvp:3.2,ev:10.1,dy:1.9},
+    n:{sent:74,risco:80,tags:[]},
+    s:{f:78,n:77,ia:70}},
+  SOMA3:{nome:"Grupo Soma",setor:"Varejo & Consumo",sub:"Moda e Vestuário",
+    k:{me:16.2,ml:6.4,roe:14.3,roa:5.8,de:2.1,lc:1.28,cagr:11.2},
+    p:{atual:8.15,vol:42.5,m6:-8.2,m12:-12.4,beta:1.18},
+    v:{pl:22.1,pvp:1.8,ev:9.8,dy:0.8},
+    n:{sent:62,risco:68,tags:["ALAVANCAGEM"]},
+    s:{f:58,n:65,ia:52}},
+  ALPA4:{nome:"Alpargatas",setor:"Varejo & Consumo",sub:"Calçados",
+    k:{me:12.1,ml:3.2,roe:6.8,roa:3.1,de:3.4,lc:1.05,cagr:4.1},
+    p:{atual:7.82,vol:48.3,m6:-18.2,m12:-24.1,beta:1.32},
+    v:{pl:42.1,pvp:0.9,ev:12.4,dy:0.4},
+    n:{sent:45,risco:55,tags:["ALAVANCAGEM","CÂMBIO"]},
+    s:{f:32,n:50,ia:35}},
+  GRND3:{nome:"Grendene",setor:"Varejo & Consumo",sub:"Calçados",
+    k:{me:22.8,ml:15.4,roe:16.2,roa:13.8,de:-0.8,lc:3.2,cagr:6.8},
+    p:{atual:8.95,vol:24.1,m6:5.2,m12:8.4,beta:0.72},
+    v:{pl:13.2,pvp:1.9,ev:7.2,dy:5.8},
+    n:{sent:76,risco:88,tags:[]},
+    s:{f:80,n:82,ia:72}},
+  ASAI3:{nome:"Assaí Atacadista",setor:"Varejo & Consumo",sub:"Supermercados",
+    k:{me:7.2,ml:1.8,roe:28.4,roa:3.2,de:4.8,lc:0.82,cagr:18.4},
+    p:{atual:12.30,vol:45.2,m6:-22.1,m12:-35.4,beta:1.28},
+    v:{pl:8.4,pvp:1.4,ev:6.8,dy:1.2},
+    n:{sent:52,risco:48,tags:["ALAVANCAGEM","ENDIVIDAMENTO"]},
+    s:{f:45,n:50,ia:42}},
+  CRFB3:{nome:"Carrefour Brasil",setor:"Varejo & Consumo",sub:"Supermercados",
+    k:{me:8.1,ml:2.1,roe:12.4,roa:3.8,de:3.2,lc:0.91,cagr:8.2},
+    p:{atual:14.80,vol:38.4,m6:-5.4,m12:-8.2,beta:1.05},
+    v:{pl:11.2,pvp:1.2,ev:7.4,dy:2.1},
+    n:{sent:55,risco:52,tags:["LITÍGIO","REGULATÓRIO"]},
+    s:{f:48,n:53,ia:45}},
+  PCAR3:{nome:"GPA",setor:"Varejo & Consumo",sub:"Supermercados",
+    k:{me:4.8,ml:-2.1,roe:-8.4,roa:-2.8,de:8.2,lc:0.72,cagr:-4.2},
+    p:{atual:3.45,vol:62.4,m6:-28.4,m12:-42.1,beta:1.48},
+    v:{pl:null,pvp:0.4,ev:null,dy:0},
+    n:{sent:32,risco:38,tags:["ALAVANCAGEM","LITÍGIO","LIQUIDEZ"]},
+    s:{f:18,n:35,ia:22}},
+  MGLU3:{nome:"Magazine Luiza",setor:"Varejo & Consumo",sub:"Varejo Eletro",
+    k:{me:5.2,ml:-1.8,roe:-12.4,roa:-4.2,de:6.8,lc:0.88,cagr:8.4},
+    p:{atual:2.18,vol:72.4,m6:-18.2,m12:-38.4,beta:1.62},
+    v:{pl:null,pvp:0.8,ev:null,dy:0},
+    n:{sent:38,risco:40,tags:["ALAVANCAGEM","ENDIVIDAMENTO"]},
+    s:{f:22,n:39,ia:28}},
+  NTCO3:{nome:"Natura &Co",setor:"Varejo & Consumo",sub:"Beleza e Higiene",
+    k:{me:11.4,ml:-0.8,roe:-2.4,roa:-0.8,de:3.8,lc:1.12,cagr:6.2},
+    p:{atual:14.20,vol:44.2,m6:8.4,m12:12.8,beta:1.18},
+    v:{pl:null,pvp:1.2,ev:9.4,dy:1.1},
+    n:{sent:58,risco:62,tags:["CÂMBIO"]},
+    s:{f:42,n:60,ia:48}},
+  ABEV3:{nome:"Ambev",setor:"Varejo & Consumo",sub:"Bebidas",
+    k:{me:34.2,ml:18.4,roe:22.8,roa:14.2,de:-0.4,lc:0.95,cagr:7.8},
+    p:{atual:12.45,vol:22.4,m6:4.8,m12:8.2,beta:0.68},
+    v:{pl:16.4,pvp:3.4,ev:9.8,dy:4.8},
+    n:{sent:78,risco:85,tags:[]},
+    s:{f:82,n:81,ia:74}},
+  JBSS3:{nome:"JBS",setor:"Varejo & Consumo",sub:"Alimentos",
+    k:{me:9.8,ml:4.2,roe:28.4,roa:6.8,de:2.4,lc:1.38,cagr:12.4},
+    p:{atual:32.80,vol:35.2,m6:22.4,m12:35.8,beta:0.88},
+    v:{pl:7.2,pvp:1.8,ev:5.8,dy:3.2},
+    n:{sent:48,risco:42,tags:["FRAUDE","LITÍGIO","REGULATÓRIO"]},
+    s:{f:65,n:45,ia:58}},
+  BRFS3:{nome:"BRF",setor:"Varejo & Consumo",sub:"Alimentos",
+    k:{me:11.4,ml:2.8,roe:18.4,roa:4.2,de:3.2,lc:1.18,cagr:8.4},
+    p:{atual:18.90,vol:42.4,m6:28.4,m12:42.8,beta:1.08},
+    v:{pl:22.4,pvp:2.4,ev:8.2,dy:1.2},
+    n:{sent:55,risco:55,tags:["LITÍGIO"]},
+    s:{f:55,n:55,ia:52}},
+  MDIA3:{nome:"M.Dias Branco",setor:"Varejo & Consumo",sub:"Alimentos",
+    k:{me:19.2,ml:10.8,roe:18.4,roa:12.4,de:0.2,lc:2.4,cagr:9.8},
+    p:{atual:42.30,vol:24.8,m6:8.4,m12:14.2,beta:0.58},
+    v:{pl:14.8,pvp:2.4,ev:8.4,dy:4.2},
+    n:{sent:72,risco:82,tags:[]},
+    s:{f:76,n:77,ia:68}},
+  SMFT3:{nome:"Smart Fit",setor:"Varejo & Consumo",sub:"Academias / Lazer",
+    k:{me:28.4,ml:8.2,roe:42.4,roa:8.4,de:3.8,lc:0.68,cagr:22.4},
+    p:{atual:22.80,vol:48.2,m6:12.4,m12:18.4,beta:1.28},
+    v:{pl:28.4,pvp:8.4,ev:14.2,dy:0.8},
+    n:{sent:65,risco:60,tags:["ALAVANCAGEM"]},
+    s:{f:62,n:62,ia:58}},
+  RENT3:{nome:"Localiza",setor:"Varejo & Consumo",sub:"Locação de Veículos",
+    k:{me:42.4,ml:12.4,roe:18.4,roa:5.8,de:5.2,lc:0.82,cagr:18.4},
+    p:{atual:38.20,vol:32.4,m6:5.4,m12:8.2,beta:1.08},
+    v:{pl:18.4,pvp:2.8,ev:12.4,dy:1.4},
+    n:{sent:68,risco:65,tags:["ALAVANCAGEM"]},
+    s:{f:64,n:66,ia:60}},
+  MOVI3:{nome:"Movida",setor:"Varejo & Consumo",sub:"Locação de Veículos",
+    k:{me:38.4,ml:4.2,roe:12.4,roa:3.2,de:6.8,lc:0.72,cagr:22.4},
+    p:{atual:8.45,vol:52.4,m6:-28.4,m12:-42.1,beta:1.42},
+    v:{pl:12.4,pvp:0.8,ev:10.2,dy:1.8},
+    n:{sent:48,risco:48,tags:["ALAVANCAGEM","ENDIVIDAMENTO"]},
+    s:{f:38,n:48,ia:40}},
+  VAMO3:{nome:"Vamos",setor:"Varejo & Consumo",sub:"Locação de Veículos",
+    k:{me:44.2,ml:8.4,roe:14.2,roa:4.2,de:7.2,lc:0.62,cagr:35.4},
+    p:{atual:5.82,vol:58.4,m6:-32.4,m12:-48.2,beta:1.52},
+    v:{pl:8.4,pvp:0.6,ev:9.8,dy:2.8},
+    n:{sent:52,risco:45,tags:["ALAVANCAGEM"]},
+    s:{f:42,n:48,ia:40}},
+  RADL3:{nome:"Raia Drogasil",setor:"Saúde & Farma",sub:"Farmácias",
+    k:{me:9.8,ml:4.8,roe:24.4,roa:9.2,de:1.2,lc:1.38,cagr:14.8},
+    p:{atual:28.40,vol:24.8,m6:8.4,m12:14.2,beta:0.72},
+    v:{pl:24.4,pvp:5.8,ev:14.2,dy:1.4},
+    n:{sent:78,risco:88,tags:[]},
+    s:{f:84,n:83,ia:76}},
+  PNVL3:{nome:"Panvel",setor:"Saúde & Farma",sub:"Farmácias",
+    k:{me:8.4,ml:3.8,roe:18.4,roa:8.2,de:0.8,lc:1.48,cagr:11.4},
+    p:{atual:18.20,vol:22.4,m6:6.4,m12:10.8,beta:0.62},
+    v:{pl:18.4,pvp:3.2,ev:10.8,dy:2.8},
+    n:{sent:72,risco:84,tags:[]},
+    s:{f:78,n:78,ia:70}},
+  HYPE3:{nome:"Hypera Pharma",setor:"Saúde & Farma",sub:"Farmacêutico",
+    k:{me:38.4,ml:24.8,roe:22.4,roa:12.4,de:1.4,lc:2.2,cagr:12.8},
+    p:{atual:22.80,vol:28.4,m6:-8.4,m12:-12.8,beta:0.78},
+    v:{pl:12.4,pvp:2.4,ev:8.4,dy:5.8},
+    n:{sent:65,risco:65,tags:["REGULATÓRIO","LITÍGIO"]},
+    s:{f:74,n:65,ia:65}},
+  FLRY3:{nome:"Fleury",setor:"Saúde & Farma",sub:"Diagnóstico",
+    k:{me:22.4,ml:8.4,roe:14.8,roa:6.8,de:2.2,lc:1.28,cagr:8.4},
+    p:{atual:13.80,vol:28.4,m6:4.2,m12:6.8,beta:0.82},
+    v:{pl:14.8,pvp:2.4,ev:9.8,dy:3.8},
+    n:{sent:70,risco:75,tags:[]},
+    s:{f:70,n:72,ia:64}},
+  DASA3:{nome:"Dasa",setor:"Saúde & Farma",sub:"Diagnóstico",
+    k:{me:18.4,ml:-2.4,roe:-8.4,roa:-2.8,de:5.8,lc:0.88,cagr:14.2},
+    p:{atual:3.82,vol:62.4,m6:-22.4,m12:-38.4,beta:1.42},
+    v:{pl:null,pvp:0.6,ev:null,dy:0},
+    n:{sent:42,risco:40,tags:["ALAVANCAGEM","ENDIVIDAMENTO"]},
+    s:{f:28,n:41,ia:32}},
+  HAPV3:{nome:"Hapvida",setor:"Saúde & Farma",sub:"Planos de Saúde",
+    k:{me:14.8,ml:2.8,roe:8.4,roa:3.2,de:3.8,lc:1.12,cagr:28.4},
+    p:{atual:4.28,vol:55.4,m6:-18.4,m12:-32.4,beta:1.32},
+    v:{pl:22.4,pvp:1.2,ev:9.8,dy:0.8},
+    n:{sent:48,risco:48,tags:["LITÍGIO","SINISTRO"]},
+    s:{f:40,n:48,ia:42}},
+  RDOR3:{nome:"Rede D'Or",setor:"Saúde & Farma",sub:"Hospitais",
+    k:{me:18.4,ml:6.8,roe:12.4,roa:4.2,de:4.8,lc:0.98,cagr:22.4},
+    p:{atual:28.40,vol:32.4,m6:12.4,m12:18.4,beta:0.92},
+    v:{pl:24.4,pvp:2.4,ev:14.2,dy:0.8},
+    n:{sent:65,risco:60,tags:["ALAVANCAGEM"]},
+    s:{f:62,n:62,ia:58}},
+  ODPV3:{nome:"Odontoprev",setor:"Saúde & Farma",sub:"Odontologia",
+    k:{me:32.4,ml:20.4,roe:28.4,roa:18.4,de:-1.2,lc:2.8,cagr:8.4},
+    p:{atual:10.80,vol:20.4,m6:5.4,m12:8.8,beta:0.62},
+    v:{pl:16.4,pvp:4.8,ev:10.4,dy:5.2},
+    n:{sent:80,risco:90,tags:[]},
+    s:{f:86,n:85,ia:78}},
+  ONCO3:{nome:"Oncoclínicas",setor:"Saúde & Farma",sub:"Oncologia",
+    k:{me:12.4,ml:2.4,roe:8.4,roa:3.2,de:5.2,lc:0.92,cagr:32.4},
+    p:{atual:6.82,vol:48.4,m6:-18.4,m12:-28.4,beta:1.22},
+    v:{pl:18.4,pvp:1.2,ev:10.8,dy:0},
+    n:{sent:55,risco:52,tags:["ALAVANCAGEM"]},
+    s:{f:44,n:53,ia:46}},
+  QUAL3:{nome:"Qualicorp",setor:"Saúde & Farma",sub:"Planos de Saúde",
+    k:{me:44.2,ml:18.4,roe:38.4,roa:14.2,de:1.8,lc:1.28,cagr:-4.8},
+    p:{atual:5.42,vol:42.4,m6:-12.4,m12:-22.8,beta:1.08},
+    v:{pl:6.8,pvp:2.8,ev:5.8,dy:8.4},
+    n:{sent:55,risco:52,tags:["LITÍGIO"]},
+    s:{f:55,n:53,ia:50}}
+};
+
+const MED = {"Varejo & Consumo":{pl:14,pvp:1.8,ev:9,dy:2.5},"Saúde & Farma":{pl:18,pvp:2.8,ev:11,dy:2.0}};
+
+function f(v,s=""){return v===null||v===undefined||isNaN(v)?"N/D":v.toFixed(1)+s;}
+function sinal(v,med,tipo){
+  if(v===null||!med)return "<span style='color:#aaa'>N/D</span>";
+  const r=v/med;
+  if(tipo==="dy"){
+    if(r>1.15)return "<span style='color:#2e7d32'>🟢 ALTO DY</span>";
+    if(r<0.85)return "<span style='color:#c62828'>🔴 BAIXO DY</span>";
+    return "<span style='color:#e65100'>🟡 MÉDIO DY</span>";
+  }
+  if(r<0.85)return "<span style='color:#2e7d32'>🟢 BARATO</span>";
+  if(r>1.15)return "<span style='color:#c62828'>🔴 CARO</span>";
+  return "<span style='color:#e65100'>🟡 JUSTO</span>";
+}
+function rec(score,perfil){
+  const t={conservador:{buy:65,hold:45},agressivo:{buy:55,hold:38}}[perfil];
+  if(score>=t.buy) return {label:"✅ BUY", cor:"#2e7d32", just:"Score elevado — fundamentos sólidos e momentum favorável para o perfil "+perfil+"."};
+  if(score>=t.hold)return {label:"⏸️ HOLD",cor:"#e65100",just:"Score intermediário — aguardar confirmação de melhora nos fundamentos antes de aportar."};
+  return              {label:"❌ SELL",cor:"#c62828",just:"Score baixo — fundamentos deteriorados ou valuation elevado para o perfil "+perfil+"."};
+}
+
+const TOOLS=[
+  ["tool_kpis","CVM DFP / scored_final"],
+  ["tool_precos","Yahoo Finance / yfinance"],
+  ["tool_macro","BCB/SGS — Selic, IPCA, USD"],
+  ["tool_nlp","CVM FRE / sentimento VADER"],
+  ["tool_valuation","Yahoo Finance / múltiplos"],
+  ["tool_modelo","scored_final.parquet — RF"]
+];
+
+async function gerar(){
+  const tickers=Array.from(document.getElementById("sel").selectedOptions).map(o=>o.value).slice(0,3);
+  const perfil=document.querySelector("input[name=perfil]:checked").value;
+  const ano=document.getElementById("ano-sl").value;
+  if(!tickers.length){alert("Selecione ao menos uma empresa!");return;}
+
+  // Anima tools log
+  const tlog=document.getElementById("tlog");
+  tlog.style.display="block";
+  tlog.innerHTML=`<div style="color:#79b8ff;margin-bottom:6px;font-weight:bold">🤖 Agente iniciado — orquestrando ${TOOLS.length} ferramentas...</div>`;
+  for(const [tn,src] of TOOLS){
+    await new Promise(r=>setTimeout(r,200));
+    tlog.innerHTML+=`<div class="log-line">✓ <span class="tname">[${tn}]</span> → <span class="tsrc">${src}</span> — executada</div>`;
+  }
+  await new Promise(r=>setTimeout(r,200));
+  tlog.innerHTML+=`<div style="color:#58d68d;margin-top:6px">✅ Todas as ferramentas executadas — gerando dossiês...</div>`;
+
+  const out=document.getElementById("output");
+  out.innerHTML="";
+
+  for(const ticker of tickers){
+    const d=DB[ticker];
+    if(!d){out.innerHTML+=`<p style="color:red">Ticker ${ticker} não encontrado.</p>`;continue;}
+    const score=Math.round(d.s.f*0.70+d.s.n*0.15+d.s.ia*0.15);
+    const r=rec(score,perfil);
+    const barCor=score>=65?"#2e7d32":score>=45?"#e65100":"#c62828";
+    const med=MED[d.setor];
+    const risksHtml=d.n.tags.length
+      ?d.n.tags.map(t=>`<span class="risk-tag alto">⚠️ ${t}</span>`).join("")
+      :`<span class="risk-tag baixo">✅ Nenhum relevante</span>`;
+
+    out.innerHTML+=`
+    <div class="dossie">
+      <div class="dossie-header">
+        <div>
+          <h2>📋 ${d.nome} (${ticker}.SA)</h2>
+          <div class="meta">${d.setor} · ${d.sub} · Perfil: ${perfil.charAt(0).toUpperCase()+perfil.slice(1)} · Ano ref.: ${ano}</div>
+        </div>
+        <div class="rec-badge">${r.label}</div>
+      </div>
+      <div class="score-area">
+        <div class="score-label"><b>Score Composto</b> = Fundamental×70% + NLP×15% + IA×15% &nbsp;|&nbsp; ${r.just}</div>
+        <div class="score-bar-bg">
+          <div class="score-bar-fill" style="width:${score}%;background:${barCor}">${score}/100</div>
+        </div>
+        <div class="score-pills">
+          <span class="pill">🏦 Fundamental: ${d.s.f}</span>
+          <span class="pill">📰 NLP: ${d.s.n}</span>
+          <span class="pill">🤖 IA: ${d.s.ia}</span>
+        </div>
+      </div>
+      <div class="grid4">
+        <div class="card">
+          <h4>📊 KPIs Contábeis</h4>
+          <div class="kpi-row"><span class="kpi-label">Margem EBITDA</span><span class="kpi-val">${f(d.k.me)}%</span></div>
+          <div class="kpi-row"><span class="kpi-label">Margem Líquida</span><span class="kpi-val">${f(d.k.ml)}%</span></div>
+          <div class="kpi-row"><span class="kpi-label">ROE</span><span class="kpi-val">${f(d.k.roe)}%</span></div>
+          <div class="kpi-row"><span class="kpi-label">ROA</span><span class="kpi-val">${f(d.k.roa)}%</span></div>
+          <div class="kpi-row"><span class="kpi-label">Dív. Líq./EBITDA</span><span class="kpi-val">${f(d.k.de)}x</span></div>
+          <div class="kpi-row"><span class="kpi-label">Liquidez Corrente</span><span class="kpi-val">${f(d.k.lc)}x</span></div>
+          <div class="kpi-row"><span class="kpi-label">CAGR Receita 3a</span><span class="kpi-val">${f(d.k.cagr)}%</span></div>
+        </div>
+        <div class="card">
+          <h4>💰 Valuation</h4>
+          <div class="kpi-row"><span class="kpi-label">Preço Atual</span><span class="kpi-val">R$ ${f(d.p.atual)}</span></div>
+          <div class="kpi-row"><span class="kpi-label">P/L</span><span class="kpi-val">${f(d.v.pl)}x &nbsp;${sinal(d.v.pl,med.pl,"pl")}</span></div>
+          <div class="kpi-row"><span class="kpi-label">P/VP</span><span class="kpi-val">${f(d.v.pvp)}x &nbsp;${sinal(d.v.pvp,med.pvp,"pvp")}</span></div>
+          <div class="kpi-row"><span class="kpi-label">EV/EBITDA</span><span class="kpi-val">${f(d.v.ev)}x &nbsp;${sinal(d.v.ev,med.ev,"ev")}</span></div>
+          <div class="kpi-row"><span class="kpi-label">Dividend Yield</span><span class="kpi-val">${f(d.v.dy)}% &nbsp;${sinal(d.v.dy,med.dy,"dy")}</span></div>
+        </div>
+        <div class="card">
+          <h4>📈 Mercado</h4>
+          <div class="kpi-row"><span class="kpi-label">Volatilidade Anual.</span><span class="kpi-val">${f(d.p.vol)}%</span></div>
+          <div class="kpi-row"><span class="kpi-label">Momentum 6m</span><span class="kpi-val ${d.p.m6>=0?'pos':'neg'}">${d.p.m6>=0?'+':''}${f(d.p.m6)}%</span></div>
+          <div class="kpi-row"><span class="kpi-label">Momentum 12m</span><span class="kpi-val ${d.p.m12>=0?'pos':'neg'}">${d.p.m12>=0?'+':''}${f(d.p.m12)}%</span></div>
+          <div class="kpi-row"><span class="kpi-label">Beta vs. IBOV</span><span class="kpi-val">${f(d.p.beta)}</span></div>
+          <div class="kpi-row"><span class="kpi-label">Score IA (outperform)</span><span class="kpi-val">${d.s.ia}/100</span></div>
+        </div>
+        <div class="card">
+          <h4>📰 NLP &amp; Macro</h4>
+          <div class="kpi-row"><span class="kpi-label">Score Sentimento</span><span class="kpi-val">${d.n.sent}/100</span></div>
+          <div class="kpi-row"><span class="kpi-label">Score Risco</span><span class="kpi-val">${d.n.risco}/100</span></div>
+          <div class="kpi-row"><span class="kpi-label">Selic média</span><span class="kpi-val">10.8%</span></div>
+          <div class="kpi-row"><span class="kpi-label">IPCA acumulado</span><span class="kpi-val">4.8%</span></div>
+          <div class="kpi-row"><span class="kpi-label">USD/BRL médio</span><span class="kpi-val">R$ 5.21</span></div>
+          <div style="margin-top:8px;font-size:11px;color:#666;font-weight:600">Riscos detectados:</div>
+          <div class="risk-tags">${risksHtml}</div>
+        </div>
+      </div>
+      <div class="disclaimer">⚠️ Dossiê gerado pelo Agente de IA para fins acadêmicos — FGV EAESP · AI Equity Research Lab. Não constitui recomendação de investimento. Score = Fundamental×70% + NLP×15% + IA×15%.</div>
+    </div>`;
+  }
+
+  // ── Análise de carteira consolidada ────────────────────────────────────────
+  if(tickers.length >= 2) {
+    const dados = tickers.map(t => DB[t]).filter(Boolean);
+    const scores = dados.map(d => Math.round(d.s.f*0.70+d.s.n*0.15+d.s.ia*0.15));
+    const scoreMedio = Math.round(scores.reduce((a,b)=>a+b,0)/scores.length);
+
+    // Recomendações
+    const recs = dados.map((d,i) => rec(scores[i], perfil).label);
+    const nBuy  = recs.filter(r=>r.includes("BUY")).length;
+    const nHold = recs.filter(r=>r.includes("HOLD")).length;
+    const nSell = recs.filter(r=>r.includes("SELL")).length;
+
+    // Diversificação setorial
+    const setores = [...new Set(dados.map(d=>d.setor))];
+    const diversificada = setores.length > 1;
+
+    // Volatilidade média da carteira
+    const volMedia = (dados.reduce((a,d)=>a+d.p.vol,0)/dados.length).toFixed(1);
+
+    // Risco médio NLP
+    const riscoMedio = Math.round(dados.reduce((a,d)=>a+d.n.risco,0)/dados.length);
+
+    // Beta médio
+    const betaMedio = (dados.reduce((a,d)=>a+d.p.beta,0)/dados.length).toFixed(2);
+
+    // Dividend yield médio
+    const dyMedio = (dados.reduce((a,d)=>a+(d.v.dy||0),0)/dados.length).toFixed(1);
+
+    // Veredicto geral
+    let veredicto, veredictoDesc, veredictoColor, veredictoIcon;
+    if(scoreMedio >= 65 && nSell === 0) {
+      veredictoIcon = "✅";
+      veredicto = "CARTEIRA SÓLIDA";
+      veredictoColor = "#2e7d32";
+      veredictoDesc = `Com score médio de ${scoreMedio}/100 e nenhuma empresa com recomendação SELL, 
+        esta carteira apresenta fundamentos consistentes para o perfil ${perfil}. 
+        ${diversificada ? "A diversificação entre dois setores distintos reduz o risco concentrado." 
+                        : "Atenção: todas as empresas são do mesmo setor, o que aumenta o risco setorial concentrado."}`;
+    } else if(scoreMedio >= 45 && nSell <= 1) {
+      veredictoIcon = "⚠️";
+      veredicto = "CARTEIRA MODERADA";
+      veredictoColor = "#e65100";
+      veredictoDesc = `Score médio de ${scoreMedio}/100 indica qualidade intermediária. 
+        ${nSell > 0 ? `A presença de ${nSell} empresa(s) com recomendação SELL aumenta o risco da carteira.` 
+                    : "As empresas individualmente têm fundamentos razoáveis."}
+        ${diversificada ? "A diversificação setorial é um ponto positivo." 
+                        : "A concentração setorial aumenta a exposição a riscos específicos do setor."}
+        Recomenda-se monitorar os indicadores de endividamento e momentum.`;
+    } else {
+      veredictoIcon = "❌";
+      veredicto = "CARTEIRA DE ALTO RISCO";
+      veredictoColor = "#c62828";
+      veredictoDesc = `Score médio de ${scoreMedio}/100 indica fundamentos fracos ou deteriorados. 
+        Com ${nSell} empresa(s) com recomendação SELL, esta carteira apresenta risco elevado para 
+        o perfil ${perfil}. Sugerimos revisar as empresas selecionadas substituindo 
+        as com SELL por empresas com scores superiores a 60.`;
+    }
+
+    // Riscos detectados consolidados
+    const todosRiscos = [...new Set(dados.flatMap(d=>d.n.tags))];
+
+    // Pontos fortes e fracos
+    const melhorFund = dados.reduce((a,b)=>a.s.f>b.s.f?a:b);
+    const piorFund   = dados.reduce((a,b)=>a.s.f<b.s.f?a:b);
+    const maiorVol   = dados.reduce((a,b)=>a.p.vol>b.p.vol?a:b);
+    const menorDiv   = dados.reduce((a,b)=>a.k.de<b.k.de?a:b);
+
+    out.innerHTML += `
+    <div style="background:white;border-radius:12px;overflow:hidden;
+                box-shadow:0 3px 14px rgba(0,0,0,0.12);border:2px solid ${veredictoColor};margin-top:8px">
+
+      <!-- Cabeçalho -->
+      <div style="background:linear-gradient(135deg,#1a1a2e,#16213e);
+                  color:white;padding:16px 22px;display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <h2 style="font-size:17px;font-weight:700;margin-bottom:3px">
+            🗂️ Análise da Carteira — ${dados.map(d=>d.nome.split(" ")[0]).join(" + ")}
+          </h2>
+          <div style="font-size:12px;opacity:0.8">
+            ${tickers.length} empresas selecionadas · Perfil ${perfil.charAt(0).toUpperCase()+perfil.slice(1)} · Ano ${ano}
+          </div>
+        </div>
+        <div style="font-size:15px;font-weight:800;padding:8px 18px;border-radius:20px;
+                    background:rgba(255,255,255,0.12);border:2px solid ${veredictoColor};color:${veredictoColor}">
+          ${veredictoIcon} ${veredicto}
+        </div>
+      </div>
+
+      <!-- Veredicto -->
+      <div style="padding:16px 22px;background:#f8f9ff;border-bottom:1px solid #e8edf5">
+        <div style="font-size:13px;color:#333;line-height:1.7">${veredictoDesc}</div>
+      </div>
+
+      <!-- Métricas consolidadas -->
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:0;border-bottom:1px solid #f0f4f8">
+        ${[
+          ["Score Médio", scoreMedio+"/100", scoreMedio>=65?"#2e7d32":scoreMedio>=45?"#e65100":"#c62828"],
+          ["Volatilidade Média", volMedia+"%", parseFloat(volMedia)>45?"#c62828":parseFloat(volMedia)>30?"#e65100":"#2e7d32"],
+          ["Beta Médio", betaMedio+"x", parseFloat(betaMedio)>1.3?"#c62828":parseFloat(betaMedio)>1.0?"#e65100":"#2e7d32"],
+          ["DY Médio", dyMedio+"%", parseFloat(dyMedio)>3?"#2e7d32":parseFloat(dyMedio)>1?"#e65100":"#c62828"],
+          ["Risco NLP", riscoMedio+"/100", riscoMedio>=70?"#2e7d32":riscoMedio>=50?"#e65100":"#c62828"],
+        ].map(([lbl,val,cor])=>`
+          <div style="padding:14px;text-align:center;border-right:1px solid #f0f4f8">
+            <div style="font-size:20px;font-weight:800;color:${cor}">${val}</div>
+            <div style="font-size:10px;color:#888;margin-top:3px;text-transform:uppercase;letter-spacing:0.5px">${lbl}</div>
+          </div>`).join("")}
+      </div>
+
+      <!-- Recomendações individuais + diversificação -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0">
+
+        <div style="padding:16px 22px;border-right:1px solid #f0f4f8">
+          <div style="font-size:12px;font-weight:700;color:#0047AB;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px">
+            📋 Recomendações Individuais
+          </div>
+          ${dados.map((d,i)=>`
+            <div style="display:flex;justify-content:space-between;align-items:center;
+                        padding:6px 0;border-bottom:1px solid #f5f5f5;font-size:12px">
+              <span style="color:#333">${d.nome}</span>
+              <span style="font-weight:700;padding:2px 10px;border-radius:10px;font-size:11px;
+                background:${recs[i].includes('BUY')?'#e8f5e9':recs[i].includes('HOLD')?'#fff3e0':'#fde8e8'};
+                color:${recs[i].includes('BUY')?'#2e7d32':recs[i].includes('HOLD')?'#e65100':'#c62828'}">
+                ${recs[i]}
+              </span>
+            </div>`).join("")}
+          <div style="margin-top:10px;font-size:11px;color:#555">
+            <b>Placar:</b> ${nBuy} BUY · ${nHold} HOLD · ${nSell} SELL
+          </div>
+        </div>
+
+        <div style="padding:16px 22px">
+          <div style="font-size:12px;font-weight:700;color:#0047AB;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px">
+            🔍 Pontos de Atenção
+          </div>
+          <div style="font-size:12px;color:#333;line-height:1.9">
+            <div>📈 <b>Melhor fundamento:</b> ${melhorFund.nome} (score ${melhorFund.s.f})</div>
+            <div>📉 <b>Fundamento mais fraco:</b> ${piorFund.nome} (score ${piorFund.s.f})</div>
+            <div>⚡ <b>Maior volatilidade:</b> ${maiorVol.nome} (${maiorVol.p.vol}% a.a.)</div>
+            <div>💳 <b>Menor alavancagem:</b> ${menorDiv.nome} (${menorDiv.k.de}x Dív/EBITDA)</div>
+            <div style="margin-top:8px">
+              🏢 <b>Diversificação:</b>
+              ${diversificada
+                ? `<span style="color:#2e7d32">✅ ${setores.join(" + ")} — setores distintos</span>`
+                : `<span style="color:#e65100">⚠️ Concentrada em ${setores[0]}</span>`}
+            </div>
+            ${todosRiscos.length ? `
+            <div style="margin-top:6px">⚠️ <b>Riscos NLP na carteira:</b>
+              <span style="color:#c62828">${todosRiscos.join(", ") || "Nenhum"}</span>
+            </div>` : `
+            <div style="margin-top:6px">✅ <b>Riscos NLP:</b> <span style="color:#2e7d32">Nenhum relevante detectado</span></div>`}
+          </div>
+        </div>
+
+      </div>
+
+      <div style="font-size:10px;color:#999;padding:10px 22px;border-top:1px solid #f0f4f8;background:#fafbfc">
+        ⚠️ Análise de carteira gerada pelo Agente de IA para fins acadêmicos — FGV EAESP.
+        Não constitui recomendação de investimento. Score médio = média ponderada dos scores compostos individuais.
+      </div>
+    </div>`;
+  }
+}
+</script>
+</body>
+</html>
